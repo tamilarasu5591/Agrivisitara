@@ -1,0 +1,11 @@
+commodityId,name,category,varieties,active,createdAt,updatedAt
+tomato,Tomato,VEGETABLES,"[{""id"":""hybrid"",""name"":""Hybrid""},{""id"":""local"",""name"":""Country (Naatu)""}]",true,2026-12-28T15:40:21.238Z,2026-12-28T15:40:21.238Z
+onion,Onion,VEGETABLES,"[{""id"":""red_bellary"",""name"":""Red Bellary""},{""id"":""small_shallot"",""name"":""Small Shallot""}]",true,2026-12-28T15:40:21.238Z,2026-12-28T15:40:21.238Z
+potato,Potato,VEGETABLES,"[{""id"":""jyoti"",""name"":""Jyoti""},{""id"":""kufri"",""name"":""Kufri""}]",true,2026-12-28T15:40:21.238Z,2026-12-28T15:40:21.238Z
+chilli,Green Chilli,VEGETABLES,"[{""id"":""guntur"",""name"":""Guntur Sannam""},{""id"":""local"",""name"":""Local Green""}]",true,2026-12-28T15:40:21.238Z,2026-12-28T15:40:21.238Z
+brinjal,Brinjal,VEGETABLES,"[{""id"":""purple_round"",""name"":""Purple Round""},{""id"":""long_green"",""name"":""Long Green""}]",true,2026-12-28T15:40:21.238Z,2026-12-28T15:40:21.238Z
+banana,Banana,FRUITS,"[{""id"":""robusta"",""name"":""Robusta""},{""id"":""nendran"",""name"":""Nendran""}]",true,2026-12-28T15:40:21.238Z,2026-12-28T15:40:21.238Z
+mango,Mango,FRUITS,"[{""id"":""alphonso"",""name"":""Alphonso""},{""id"":""banganapalli"",""name"":""Banganapalli""}]",true,2026-12-28T15:40:21.238Z,2026-12-28T15:40:21.238Z
+rice,Rice (Paddy),OTHER,"[{""id"":""sona_masoori"",""name"":""Sona Masoori""},{""id"":""ponni"",""name"":""Ponni""}]",true,2026-12-28T15:40:21.238Z,2026-12-28T15:40:21.238Z
+wheat,Wheat,OTHER,"[{""id"":""sharbati"",""name"":""Sharbati""},{""id"":""hd2967"",""name"":""HD-2967""}]",true,2026-12-28T15:40:21.238Z,2026-12-28T15:40:21.238Z
+cotton,Cotton,OTHER,"[{""id"":""long_staple"",""name"":""Long Staple""}]",true,2026-12-28T15:40:21.238Z,2026-12-28T15:40:21.238Z

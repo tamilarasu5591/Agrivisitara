@@ -1,0 +1,47 @@
+{
+  "tomato_cultivation": {
+    "title": "Tomato Cultivation & Nutrient Management",
+    "keywords": ["tomato", "blight", "lycopersicon", "fertilizer", "spacing", "staking"],
+    "content": "Tomatoes grow best in well-drained loamy soil with pH 6.0–6.8 and temperature 20–28°C. Recommended baseline practice: incorporate well-decomposed farmyard manure (FYM) before transplanting, stake plants to improve airflow, and avoid overhead irrigation to minimize Early Blight and Septoria Leaf Spot. For organic pest control, use neem oil spray (2–3 ml/L) and sticky traps for whiteflies."
+  },
+  "rice_paddy_guide": {
+    "title": "Rice (Paddy) Management",
+    "keywords": ["rice", "paddy", "blast", "tungro", "kharif", "transplanting", "water"],
+    "content": "Rice thrives in warm, humid climates with clayey loam soil (pH 5.5–7.0). Maintain 2–5 cm shallow standing water during active vegetative growth and drain before harvest. Split nitrogen applications across basal, active tillering, and panicle initiation stages. Monitor regularly for Leaf Blast, Bacterial Blight, and Brown Spot; prefer resistant varieties suited to your district."
+  },
+  "wheat_guide": {
+    "title": "Wheat Cultivation (Rabi Season)",
+    "keywords": ["wheat", "rabi", "rust", "irrigation", "crown root"],
+    "content": "Wheat performs best in cool winters (15–22°C) with fertile loamy soil (pH 6.0–7.5). Critical irrigation stages include Crown Root Initiation (21 days), tillering, flowering, and grain filling. Scout for yellow/brown rust early and consult the local Krishi Vigyan Kendra (KVK) for approved fungicide schedules."
+  },
+  "soil_health_npk": {
+    "title": "Soil Health, pH & NPK Balance",
+    "keywords": ["soil", "npk", "nitrogen", "phosphorus", "potassium", "ph", "compost", "health", "card"],
+    "content": "Most field crops absorb nutrients efficiently at soil pH 6.0–7.0. Acidic soils (<5.5) may benefit from agricultural lime based on soil testing, while alkaline soils (>7.8) often respond to gypsum and organic matter. Always obtain a Soil Health Card every 2 years to fine-tune NPK dosages and avoid excess urea use."
+  },
+  "disease_early_blight": {
+    "title": "Early Blight & Fungal Leaf Diseases",
+    "keywords": ["early blight", "late blight", "leaf spot", "fungus", "mildew", "rust", "anthracnose", "disease", "leaves", "yellow"],
+    "content": "Fungal leaf diseases spread rapidly in humid weather (>80% RH) and wet foliage. Organic measures: prune affected lower leaves, mulch soil to prevent splash, ensure spacing, and spray copper-based fungicide or neem oil. Chemical options (confirm dosage with a local agricultural officer): Mancozeb 75% WP or Chlorothalonil. Follow pre-harvest intervals strictly."
+  },
+  "pest_management": {
+    "title": "Integrated Pest Management (IPM)",
+    "keywords": ["pest", "aphids", "whitefly", "mites", "armyworm", "thrips", "insects", "borer", "spray"],
+    "content": "Adopt Integrated Pest Management: install pheromone traps and yellow sticky traps, encourage beneficial insects like ladybugs, and apply neem-based botanicals (Azadirachtin) early morning or evening before resorting to synthetic insecticides. Avoid spraying pesticides during strong winds (>30 km/h) or peak bee pollination hours."
+  },
+  "irrigation_water": {
+    "title": "Efficient Irrigation & Water Conservation",
+    "keywords": ["irrigation", "water", "drip", "sprinkler", "rain", "drought", "drainage"],
+    "content": "Irrigate early in the morning or evening to reduce evaporation losses. Drip irrigation saves 30–50% water compared to flood irrigation and reduces foliar fungal pressure. Ensure clear drainage channels ahead of heavy rainfall (>50 mm) to prevent root rot."
+  },
+  "market_linkage": {
+    "title": "Market Linkage & Price Strategy",
+    "keywords": ["market", "price", "sell", "mandi", "enam", "quintal", "profit", "storage"],
+    "content": "Compare modal prices across nearby mandis before transporting produce. Grade and sort vegetables cleanly by size and ripeness to command better prices. Track per-quintal (100 kg) rates carefully and avoid mixing per-kg and per-quintal quotes when comparing markets."
+  },
+  "government_schemes": {
+    "title": "Major Indian Agricultural Schemes",
+    "keywords": ["scheme", "subsidy", "pm-kisan", "pmfby", "kcc", "insurance", "loan", "government", "eligible", "benefit"],
+    "content": "Key central schemes include PM-KISAN (₹6,000/year income support in 3 installments for eligible landholding farmer families), PMFBY (Pradhan Mantri Fasal Bima Yojana crop insurance), Kisan Credit Card (short-term crop loans at subsidized interest), Soil Health Card, e-NAM digital mandi linkage, and PMKSY micro-irrigation subsidy. Always confirm final eligibility on the official government portal."
+  }
+}

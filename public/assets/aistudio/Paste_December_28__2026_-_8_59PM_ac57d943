@@ -1,0 +1,2148 @@
+You are an expert full-stack agricultural technology developer tasked with upgrading the AgriVistara AI-Based Smart Crop Advisory & Market Linkage System into a complete, production-ready, intelligent, and farmer-friendly agricultural platform.
+
+You have access to an existing codebase that includes:
+
+ReactJS frontend with existing components and routing
+
+Python backend with FastAPI (or existing framework)
+
+Firebase configuration (Authentication, Firestore, Storage)
+
+ML models (existing or placeholder)
+
+Agricultural knowledge base (knowledge_base.json)
+
+Existing features: crop advisory, AI chatbot, plant disease detection, weather information, market intelligence
+
+CRITICAL INSTRUCTIONS
+Before Implementation
+Inspect the entire existing source code including:
+
+Application routes and navigation structure
+
+Frontend components and their props/state
+
+Python backend endpoints and services
+
+Firebase configuration and security rules
+
+ML models and inference pipelines
+
+Current database collections and schemas
+
+Preserve all working functionality - Never remove or break existing features to simplify implementation
+
+Report findings - Document what exists before making changes
+
+Implementation Principles
+Use environment variables for ALL API keys and secrets
+
+Implement proper error handling with user-friendly messages
+
+Use async/await for I/O operations
+
+Add caching for frequently requested data
+
+Maintain clear separation between frontend and backend responsibilities
+
+Create reusable, well-documented components
+
+Follow mobile-first responsive design principles
+
+Implement proper authentication and authorization checks on every protected endpoint
+
+FEATURE IMPLEMENTATION SPECIFICATIONS
+FEATURE 1: GOOGLE AUTHENTICATION
+Objective
+Implement actual Google OAuth authentication using Firebase Authentication. No dummy buttons. Real OAuth flow.
+
+Backend Requirements
+Endpoint: POST /api/auth/verify
+
+Verify Firebase ID token using Firebase Admin SDK
+
+Return user profile if exists, or { isNewUser: true }
+
+Set appropriate HTTP status codes
+
+Endpoint: POST /api/auth/profile
+
+Create or update farmer profile
+
+Validate all required fields
+
+Use Firebase UID as permanent user reference
+
+Firebase Security Rules (Firestore)
+
+javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId 
+                   && !request.resource.data.keys().hasAny(['role']) 
+                   || (request.auth != null && request.auth.token.admin == true);
+    }
+    // Add rules for all other collections
+  }
+}
+Frontend Requirements
+Login Page Components:
+
+AgriVistara logo and branding
+
+Welcome message with agricultural imagery
+
+"Sign in with Google" button (triggers actual OAuth)
+
+Email/password login form (if not already implemented)
+
+"Create Farmer Account" link
+
+"Forgot Password" functionality
+
+Language selector (English, Hindi, Tamil, Telugu, etc.)
+
+Privacy Policy and Terms of Service links
+
+Google Sign-In Implementation:
+
+javascript
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+
+const handleGoogleSignIn = async () => {
+  try {
+    const provider = new GoogleAuthProvider();
+    const result = await signInWithPopup(auth, provider);
+    const idToken = await result.user.getIdToken();
+    
+    const response = await fetch('/api/auth/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken })
+    });
+    
+    const data = await response.json();
+    
+    if (data.isNewUser) {
+      navigate('/profile-completion');
+    } else {
+      navigate('/dashboard');
+    }
+  } catch (error) {
+    // Handle errors with user-friendly messages
+  }
+};
+Profile Completion Form Fields:
+
+Full Name (required, min 2 characters)
+
+Mobile Number (required, 10 digits, Indian format)
+
+State (required, dropdown with all Indian states)
+
+District (required, dependent on state selection)
+
+Village (required, text input)
+
+Preferred Language (required, dropdown)
+
+Landholding Area (required, numeric, in acres/hectares)
+
+Primary Crops (required, multi-select)
+
+Profile Image (optional, file upload to Firebase Storage)
+
+Role Management:
+
+New Google signups automatically receive farmer role
+
+Admin role ONLY assignable via Firebase custom claims (server-side)
+
+Never trust frontend-sent role values
+
+Implement ProtectedRoute component that checks authentication
+
+Implement AdminRoute component that checks admin custom claim
+
+Session Management:
+
+Implement onAuthStateChanged listener
+
+Persist session across page refreshes
+
+Implement logout that clears all local state and redirects to login
+
+Handle token expiration gracefully
+
+FEATURE 2: PLANT DISEASE DETECTION
+Objective
+Implement real ML-powered plant disease detection with a trained PyTorch model. NO static sample predictions.
+
+Dataset Requirements
+Minimum Requirement: 10,000 unique, labelled original images
+
+Primary Dataset Sources:
+
+PlantVillage Dataset: https://github.com/spMohanty/PlantVillage-Dataset
+
+Additional legal agricultural field-image datasets
+
+Required Crops:
+
+Tomato (healthy, early blight, late blight, bacterial spot, leaf mold, septoria, spider mites, target spot, mosaic virus, yellow leaf curl)
+
+Potato (healthy, early blight, late blight)
+
+Brinjal (healthy, bacterial wilt, leaf spot)
+
+Chilli (healthy, leaf curl, anthracnose)
+
+Rice (healthy, bacterial blight, blast, brown spot, tungro)
+
+Maize (healthy, common rust, northern leaf blight, gray leaf spot)
+
+Cotton (healthy, bacterial blight, leaf curl virus)
+
+Mango (healthy, anthracnose, powdery mildew)
+
+Banana (healthy, Panama disease, sigatoka)
+
+Grapes (healthy, black rot, esca, leaf blight)
+
+Dataset Verification Script (scripts/verify_dataset.py):
+
+python
+# Must perform:
+# 1. Count unique original images (hash-based deduplication)
+# 2. Verify image integrity (can be opened, correct format)
+# 3. Validate labels against known disease database
+# 4. Check class balance (min 50 images per class recommended)
+# 5. Generate dataset_report.json with:
+#    - Total unique images
+#    - Images per class
+#    - Images per crop
+#    - Corrupted/duplicate count
+#    - Class distribution statistics
+#    - Source/license information
+If verified unique images < 10,000:
+
+Report exact shortfall
+
+Document which crops/classes need more data
+
+Provide recommendations for additional data collection
+
+Dataset Preparation (scripts/prepare_dataset.py)
+Split Ratio:
+
+70% Training
+
+15% Validation
+
+15% Testing
+
+Leakage Prevention:
+
+Group images by source/acquisition batch
+
+Ensure same plant/leaf appears in only one split
+
+Use GroupKFold or manual grouping
+
+Preprocessing:
+
+Resize to 224x224 (or model-specific)
+
+Normalize with ImageNet statistics
+
+Apply to ALL splits: resize, normalize
+
+Augmentation (TRAINING ONLY):
+
+Random rotation (±30°)
+
+Horizontal flip (50%)
+
+Color jitter (brightness, contrast, saturation ±20%)
+
+Random brightness variation
+
+Random crop (optional)
+
+NO augmentation on validation/test sets
+
+Model Training (scripts/train_model.py)
+Architecture Selection:
+Evaluate and select best from:
+
+EfficientNet-B0/B3
+
+MobileNetV3-Large
+
+ResNet-50
+
+ConvNeXt-Tiny
+
+Training Configuration:
+
+python
+config = {
+    'epochs': 50,
+    'batch_size': 32,
+    'learning_rate': 0.001,
+    'optimizer': 'AdamW',
+    'scheduler': 'CosineAnnealingLR',
+    'early_stopping_patience': 10,
+    'weight_decay': 0.0001
+}
+Metrics to Track:
+
+Training loss and accuracy per epoch
+
+Validation loss and accuracy per epoch
+
+Precision, Recall, F1-score per class
+
+Confusion matrix (on test set)
+
+Per-class accuracy report
+
+Output Files:
+
+models/trained_model.pth - Final model weights
+
+models/class_labels.json - Ordered list of class names
+
+models/model_metadata.json - Model architecture, input size, preprocessing params
+
+models/training_report.json - Complete metrics history
+
+Inference API (POST /api/disease/predict)
+Request:
+
+json
+{
+  "image": "<base64-encoded-image-or-multipart>",
+  "crop": "tomato",  // optional
+  "location": {"lat": 12.9716, "lon": 77.5946}  // optional
+}
+Input Validation:
+
+File formats: JPG, JPEG, PNG, WebP
+
+Max file size: 10MB
+
+Image dimensions: min 100x100, max 4096x4096
+
+Corrupted file detection
+
+Response:
+
+json
+{
+  "predictionId": "pred_abc123",
+  "crop": "Tomato",
+  "disease": "Early Blight",
+  "isHealthy": false,
+  "confidence": 0.92,
+  "topPredictions": [
+    {"disease": "Early Blight", "confidence": 0.92},
+    {"disease": "Late Blight", "confidence": 0.05},
+    {"disease": "Septoria Leaf Spot", "confidence": 0.02}
+  ],
+  "severity": "moderate",  // only if validated
+  "symptoms": [
+    "Dark brown spots with concentric rings",
+    "Yellowing around spots",
+    "Spots typically on lower leaves first"
+  ],
+  "precautions": [
+    "Remove and destroy infected leaves",
+    "Avoid overhead watering",
+    "Ensure proper plant spacing for air circulation"
+  ],
+  "treatment": {
+    "organic": ["Neem oil spray", "Copper-based fungicide"],
+    "chemical": ["Mancozeb 75% WP", "Chlorothalonil"],
+    "source": "ICAR Advisory"
+  },
+  "modelVersion": "1.0.0",
+  "timestamp": "2024-01-15T10:30:00Z",
+  "disclaimer": "This is an advisory prediction. Consult local agricultural expert for confirmation."
+}
+Confidence Thresholds:
+
+confidence >= 0.70: Show prediction with confidence
+
+0.50 <= confidence < 0.70: Show prediction with warning
+
+confidence < 0.50: Return "Unable to identify confidently"
+
+Low Confidence Response:
+
+json
+{
+  "predictionId": "pred_abc123",
+  "status": "uncertain",
+  "message": "Unable to identify confidently. Please try:",
+  "suggestions": [
+    "Upload a clearer photograph with better lighting",
+    "Ensure the affected leaf fills most of the image",
+    "Try photographing from a different angle",
+    "Consult a local agricultural expert"
+  ],
+  "possibleDiseases": [
+    {"disease": "Early Blight", "confidence": 0.35},
+    {"disease": "Septoria", "confidence": 0.30}
+  ]
+}
+History Endpoint (GET /api/disease/history):
+
+Return paginated prediction history for authenticated farmer
+
+Store in disease_predictions collection with farmerId reference
+
+Frontend Disease Detection UI
+Upload Component:
+
+Drag-and-drop zone with visual feedback
+
+Camera capture button (mobile: capture="environment")
+
+Image preview with remove option
+
+Crop selector dropdown
+
+"Analyze" button with loading spinner
+
+Result Display:
+
+Prediction card with:
+
+Disease name and confidence (progress bar)
+
+Healthy/Diseased badge
+
+Severity indicator (if available)
+
+Symptoms list
+
+Precautions list
+
+Treatment recommendations (organic/chemical tabs)
+
+Disclaimer notice
+
+"Download Report" button (generates PDF)
+
+"Save to History" (auto-saved)
+
+History View:
+
+List of previous predictions with thumbnails
+
+Filter by crop
+
+Click to view full details
+
+Delete option
+
+FEATURE 3: WEATHER API INTEGRATION
+Objective
+Replace static weather with live Open-Meteo API integration.
+
+API Endpoints
+GET /api/weather/current?lat={lat}&lon={lon}
+
+json
+{
+  "location": {
+    "latitude": 12.9716,
+    "longitude": 77.5946,
+    "name": "Bangalore",
+    "country": "India"
+  },
+  "current": {
+    "temperature": 28.5,
+    "temperatureUnit": "°C",
+    "condition": "Partly Cloudy",
+    "conditionIcon": "partly-cloudy",
+    "humidity": 65,
+    "windSpeed": 12.5,
+    "windDirection": 180,
+    "precipitation": 0,
+    "uvIndex": 7,
+    "feelsLike": 30.2
+  },
+  "daily": {
+    "temperatureMax": 32,
+    "temperatureMin": 22,
+    "sunrise": "06:15",
+    "sunset": "18:30",
+    "precipitationProbability": 20
+  },
+  "fetchedAt": "2024-01-15T10:30:00Z",
+  "attribution": "Weather data by Open-Meteo"
+}
+GET /api/weather/forecast?lat={lat}&lon={lon}&days={days}
+
+Return hourly (48h) and daily (7d) forecasts
+
+Include precipitation probability
+
+Include weather alerts if available
+
+GET /api/weather/geocode?query={query}
+
+Search location by name
+
+Return list of matching locations with lat/lon
+
+Implementation Details
+Open-Meteo API Calls:
+
+python
+async def fetch_weather(lat: float, lon: float):
+    base_url = "https://api.open-meteo.com/v1/forecast"
+    params = {
+        "latitude": lat,
+        "longitude": lon,
+        "current": ["temperature_2m", "relative_humidity_2m", 
+                    "precipitation", "weather_code", "wind_speed_10m"],
+        "daily": ["temperature_2m_max", "temperature_2m_min", 
+                  "precipitation_probability_max", "sunrise", "sunset"],
+        "hourly": ["temperature_2m", "precipitation_probability", "weather_code"],
+        "timezone": "Asia/Kolkata",
+        "forecast_days": 7
+    }
+    async with httpx.AsyncClient() as client:
+        response = await client.get(base_url, params=params)
+        return response.json()
+Caching:
+
+Cache weather data for 30 minutes
+
+Key: weather:{lat}:{lon}
+
+Store in weather_cache Firestore collection
+
+Check fetchedAt before using cached data
+
+Agricultural Weather Advisory
+Rule-Based Recommendations (services/weather_advisory.py):
+
+python
+def generate_advisory(weather_data: dict) -> list:
+    advisories = []
+    
+    # Heavy rainfall (> 50mm expected)
+    if weather_data['daily']['precipitationSum'] > 50:
+        advisories.append({
+            "type": "rainfall",
+            "severity": "high",
+            "title": "Heavy Rainfall Expected",
+            "message": "Ensure proper field drainage. Avoid fertilizer application.",
+            "icon": "cloud-rain"
+        })
+    
+    # High temperature (> 40°C)
+    if weather_data['daily']['temperatureMax'] > 40:
+        advisories.append({
+            "type": "temperature",
+            "severity": "high",
+            "title": "Extreme Heat Warning",
+            "message": "Crops may experience water stress. Consider evening irrigation.",
+            "icon": "thermometer"
+        })
+    
+    # High humidity (> 80%)
+    if weather_data['current']['humidity'] > 80:
+        advisories.append({
+            "type": "humidity",
+            "severity": "medium",
+            "title": "High Humidity",
+            "message": "Conditions may favor fungal disease development. Monitor crops closely.",
+            "icon": "droplets",
+            "note": "This is a general advisory, not a disease prediction."
+        })
+    
+    # Strong wind (> 30 km/h)
+    if weather_data['current']['windSpeed'] > 30:
+        advisories.append({
+            "type": "wind",
+            "severity": "medium",
+            "title": "Strong Winds",
+            "message": "Avoid pesticide spraying. Secure loose equipment.",
+            "icon": "wind"
+        })
+    
+    # Low rainfall (< 10mm over 7 days)
+    if weather_data['daily']['precipitationSum'] < 10:
+        advisories.append({
+            "type": "irrigation",
+            "severity": "low",
+            "title": "Low Rainfall",
+            "message": "Plan irrigation schedule based on crop water requirements.",
+            "icon": "droplet"
+        })
+    
+    return advisories
+Weather Frontend UI
+Location Setup:
+
+Auto-detect from farmer profile (village/district)
+
+Optional "Use Current Location" button (requires browser permission)
+
+Manual search with autocomplete
+
+Weather Dashboard:
+
+Current weather card (large, prominent)
+
+7-day forecast cards (horizontal scroll on mobile)
+
+Hourly forecast chart (Recharts LineChart)
+
+Agricultural advisories section
+
+Last updated timestamp
+
+Open-Meteo attribution
+
+FEATURE 4: MARKET INTELLIGENCE WITH ADMIN MANAGEMENT
+Objective
+Implement comprehensive market price management with INR formatting.
+
+Currency Formatting
+Frontend Utility:
+
+javascript
+// utils/currency.js
+export const formatINR = (amount, options = {}) => {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: options.decimals ?? 2,
+    maximumFractionDigits: options.decimals ?? 2,
+  }).format(amount);
+};
+
+// Examples:
+// formatINR(1250) => "₹1,250.00"
+// formatINR(125000) => "₹1,25,000.00"
+Backend Currency Handling:
+
+Store all prices as numeric values (not strings)
+
+Include currency: "INR" field in all price records
+
+Convert any existing USD data with documented conversion rate
+
+Data Sources
+Primary Source: data.gov.in / AGMARKNET
+
+API: https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070
+
+Requires API key (DATA_GOV_IN_API_KEY)
+
+Daily market prices for commodities
+
+Source Distinction:
+
+json
+{
+  "source": "data.gov.in",
+  "sourceType": "official_api",
+  "lastUpdated": "2024-01-15T10:30:00Z"
+}
+vs.
+
+json
+{
+  "source": "admin_manual",
+  "sourceType": "manual_entry",
+  "enteredBy": "admin_uid",
+  "lastUpdated": "2024-01-15T10:30:00Z"
+}
+vs.
+
+json
+{
+  "source": "sample_data",
+  "sourceType": "demo",
+  "lastUpdated": "2024-01-15T10:30:00Z"
+}
+Admin Market Management Dashboard
+Route: /admin/market (Admin-only)
+
+Commodity Management:
+
+List all commodities (fruits, vegetables, other)
+
+Add new commodity:
+
+Name
+
+Category (FRUITS/VEGETABLES/OTHER)
+
+Varieties (array of variety objects)
+
+Active status
+
+Edit commodity name
+
+Add/edit varieties under commodity
+
+Delete commodity (if no associated prices)
+
+Market Price Management:
+
+List all price records with filters
+
+Add new price record:
+
+json
+{
+  "commodityId": "tomato",
+  "varietyId": "hybrid_1",
+  "state": "Tamil Nadu",
+  "district": "Coimbatore",
+  "market": "Coimbatore Main Market",
+  "minPrice": 800,
+  "maxPrice": 1200,
+  "modalPrice": 1000,
+  "unit": "per_quintal",
+  "priceDate": "2024-01-15",
+  "source": "admin_manual",
+  "published": true
+}
+Edit existing prices
+
+Delete incorrect records (creates audit log)
+
+Bulk import (CSV/JSON)
+
+Export current data
+
+Audit Logging:
+
+Every price modification creates an entry in market_audit_logs
+
+Log: adminId, action, previousValue, newValue, timestamp, reason (optional)
+
+Farmer Market Intelligence UI
+Route: /market (All authenticated users)
+
+Dashboard Sections:
+
+Today's Prices - Cards showing current modal prices
+
+Search & Filter - By commodity, variety, state, district
+
+Price Comparison - Compare prices across markets for selected commodity
+
+Price Trends - Historical chart (Recharts) showing price movement
+
+Nearby Markets - Based on farmer's location
+
+Commodity Card:
+
+jsx
+<CommodityCard>
+  <CropImage src={image} alt={name} />
+  <CommodityName>Tomato (Hybrid)</CommodityName>
+  <PriceDisplay>₹1,000.00/quintal</PriceDisplay>
+  <PriceRange>Min: ₹800 | Max: ₹1,200</PriceRange>
+  <MarketInfo>Coimbatore Main Market</MarketInfo>
+  <FreshnessIndicator status="updated_today" />
+  <SourceBadge type="official" />
+</CommodityCard>
+Price Trend Chart:
+
+Line chart showing modal price over time
+
+Selectable date range (7 days, 30 days, 90 days)
+
+Multiple markets comparison (different colored lines)
+
+Unit Conversion:
+
+Support per-quintal and per-kg
+
+Display toggle: "Show prices in: [Per Quintal / Per Kg]"
+
+Conversion: 1 quintal = 100 kg
+
+DO NOT mix units when comparing
+
+FEATURE 5: GEMINI AI CHATBOT
+Objective
+Integrate Google Gemini API for intelligent agricultural chatbot.
+
+Backend Setup
+Installation:
+
+bash
+pip install google-genai
+Environment Variable:
+
+text
+GEMINI_API_KEY=your_api_key_here
+Client Initialization (services/gemini_client.py):
+
+python
+from google import genai
+from google.genai import types
+
+class GeminiChatService:
+    def __init__(self):
+        self.client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+        self.model = "gemini-2.0-flash"
+    
+    async def chat(self, messages: list, context: dict) -> str:
+        # Build system prompt with context
+        system_prompt = self._build_system_prompt(context)
+        
+        # Convert messages to Gemini format
+        contents = [{"role": m["role"], "parts": [{"text": m["content"]}]} 
+                    for m in messages]
+        
+        response = self.client.models.generate_content(
+            model=self.model,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                temperature=0.7,
+                max_output_tokens=1024
+            )
+        )
+        return response.text
+    
+    def _build_system_prompt(self, context: dict) -> str:
+        return f"""You are AgriVistara, an expert agricultural advisor for Indian farmers.
+
+Current Context:
+- Farmer Name: {context.get('farmerName', 'Unknown')}
+- Location: {context.get('location', 'Unknown')}
+- Primary Crops: {context.get('crops', 'Not specified')}
+- Preferred Language: {context.get('language', 'English')}
+
+Knowledge Base Information:
+{context.get('knowledge_base_snippets', 'No additional context available')}
+
+Current Weather (if available):
+{context.get('weather_summary', 'Weather data not available')}
+
+Recent Disease Detection (if any):
+{context.get('disease_history_summary', 'No recent detections')}
+
+Guidelines:
+1. Provide practical, actionable agricultural advice
+2. When discussing treatments, mention both organic and chemical options
+3. For pesticide/fertilizer dosages, recommend consulting local experts
+4. Clearly distinguish between general advice and verified government information
+5. If you don't know something, say so - never fabricate information
+6. Respond in the farmer's preferred language if possible
+7. Keep responses concise and easy to understand
+8. For serious disease or pest issues, recommend consulting local agricultural extension officers
+"""
+API Endpoint (POST /api/chat)
+Request:
+
+json
+{
+  "message": "What fertilizer should I use for tomatoes?",
+  "conversationId": "conv_abc123",  // optional, for continuing conversation
+  "context": {
+    "crop": "tomato",
+    "location": {"lat": 12.9716, "lon": 77.5946}
+  }
+}
+Response:
+
+json
+{
+  "conversationId": "conv_abc123",
+  "response": "For tomato cultivation, I recommend...",
+  "suggestedFollowUps": [
+    "What about organic fertilizer options?",
+    "How often should I apply fertilizer?",
+    "When should I stop fertilizing?"
+  ],
+  "sources": [
+    {"type": "knowledge_base", "reference": "fertilizer_guide.json"},
+    {"type": "weather", "reference": "current_weather"}
+  ]
+}
+Knowledge Base Integration
+Load and Index Knowledge Base:
+
+python
+import json
+
+def load_knowledge_base():
+    with open('data/knowledge_base.json', 'r') as f:
+        kb = json.load(f)
+    return kb
+
+def retrieve_relevant_snippets(query: str, kb: dict, top_k: int = 3) -> list:
+    # Simple keyword matching for now
+    # Can be upgraded to embeddings-based retrieval
+    relevant = []
+    query_words = set(query.lower().split())
+    
+    for section, content in kb.items():
+        section_words = set(section.lower().split())
+        if query_words & section_words:
+            relevant.append({"section": section, "content": content})
+    
+    return relevant[:top_k]
+Context Injection:
+When user asks about:
+
+Crop advice: Include farmer's current crops and location
+
+Weather: Include current weather data
+
+Market: Include recent market prices for their crops
+
+Disease: Include recent predictions
+
+Schemes: Include relevant scheme summaries
+
+Frontend Chatbot UI
+Components:
+
+Chat Container
+
+Messages area with scroll
+
+Input area with send button
+
+Suggested question chips above input
+
+Message Bubble
+
+User messages (right-aligned, green background)
+
+Bot messages (left-aligned, white background)
+
+Timestamp
+
+Copy button on bot messages
+
+Suggested Questions (based on context)
+
+"What's the weather forecast for my area?"
+
+"Today's tomato prices in my district"
+
+"How to treat early blight in tomatoes?"
+
+"What government schemes am I eligible for?"
+
+"Best time to plant rice?"
+
+Features:
+
+Loading indicator (typing animation)
+
+Error state with retry
+
+Clear conversation button
+
+Language selector
+
+Voice input (if supported)
+
+Text-to-speech for bot responses
+
+FEATURE 6: GOVERNMENT SCHEMES
+Objective
+Create a comprehensive government schemes discovery page with periodic verification.
+
+Data Model (schemes collection)
+json
+{
+  "schemeId": "pm_kisan_2024",
+  "name": "PM-KISAN Samman Nidhi",
+  "shortDescription": "Income support of ₹6,000/year to small and marginal farmers",
+  "category": "central",
+  "department": "Ministry of Agriculture & Farmers Welfare",
+  "states": ["ALL"],
+  "description": "Full description...",
+  "objectives": ["Objective 1", "Objective 2"],
+  "benefits": {
+    "financial": "₹6,000 per year in three installments",
+    "other": ["Additional benefits..."]
+  },
+  "eligibility": {
+    "criteria": [
+      "Small and marginal farmers",
+      "Landholding up to 2 hectares"
+    ],
+    "exclusions": [
+      "Institutional landholders",
+      "Income tax payers"
+    ]
+  },
+  "documents": [
+    "Aadhaar Card",
+    "Land ownership documents",
+    "Bank account details"
+  ],
+  "applicationProcess": [
+    "Step 1: Visit PM-KISAN portal",
+    "Step 2: Complete registration",
+    "Step 3: Submit documents"
+  ],
+  "applicationUrl": "https://pmkisan.gov.in",
+  "sourceUrl": "https://pmkisan.gov.in",
+  "contactInfo": {
+    "phone": "1800-XXX-XXXX",
+    "email": "support@pmkisan.gov.in"
+  },
+  "faqs": [
+    {"question": "...", "answer": "..."}
+  ],
+  "status": "active",
+  "createdAt": "2024-01-01T00:00:00Z",
+  "publishedAt": "2024-01-01T00:00:00Z",
+  "lastVerifiedAt": "2024-01-15T00:00:00Z",
+  "nextReviewAt": "2024-01-22T00:00:00Z",
+  "sourceCheckResult": "verified",
+  "deadline": null,
+  "reviewIntervalDays": 7
+}
+Verification System
+Scheduled Job (services/scheme_verifier.py):
+
+python
+import asyncio
+from datetime import datetime, timedelta
+
+async def verify_schemes():
+    # Find schemes due for review
+    now = datetime.utcnow()
+    due_schemes = db.collection('schemes').where(
+        'nextReviewAt', '<=', now
+    ).get()
+    
+    for scheme in due_schemes:
+        try:
+            # Attempt to verify from source
+            result = await check_scheme_source(scheme.to_dict())
+            
+            if result['hasChanges']:
+                # Create pending update for admin review
+                await create_pending_update(scheme.id, result)
+                await notify_admin(scheme.id, result)
+            else:
+                # Mark as verified
+                await update_scheme_verification(scheme.id, 'verified')
+        except Exception as e:
+            await update_scheme_verification(scheme.id, f'error: {str(e)}')
+        
+        # Schedule next review
+        next_review = now + timedelta(days=scheme.to_dict().get('reviewIntervalDays', 7))
+        scheme.reference.update({'nextReviewAt': next_review})
+Manual Verification Workflow (when API unavailable):
+
+System marks scheme as "needs_verification"
+
+Admin receives notification
+
+Admin manually checks source URL
+
+Admin clicks "Mark as Verified" or "Update Scheme"
+
+System updates lastVerifiedAt and nextReviewAt
+
+Admin Schemes Dashboard
+Route: /admin/schemes
+
+Features:
+
+List all schemes with status indicators
+
+Filter by: status, category, state, verification status
+
+Add new scheme form
+
+Edit existing scheme
+
+"Verify Now" button (manual verification)
+
+"Publish" / "Unpublish" toggle
+
+View update history
+
+Pending verifications section
+
+Farmer Schemes UI
+Route: /schemes
+
+Landing Page Sections:
+
+Recommended for You - Based on farmer profile
+
+Featured Schemes
+
+Central Government
+
+State Government (filtered by farmer's state)
+
+Upcoming Deadlines
+
+Recently Updated
+
+Recommendation Logic:
+
+javascript
+const getRecommendedSchemes = (farmer, allSchemes) => {
+  return allSchemes.filter(scheme => {
+    // State match
+    const stateMatch = scheme.states.includes('ALL') || 
+                       scheme.states.includes(farmer.state);
+    
+    // Landholding match (if specified in eligibility)
+    const landMatch = !scheme.eligibility?.maxLandholding || 
+                      farmer.landArea <= scheme.eligibility.maxLandholding;
+    
+    // Crop match (if specified)
+    const cropMatch = !scheme.eligibleCrops?.length ||
+                      scheme.eligibleCrops.some(c => farmer.crops.includes(c));
+    
+    return stateMatch && landMatch && cropMatch && scheme.status === 'active';
+  });
+};
+Scheme Card:
+
+jsx
+<SchemeCard>
+  <CategoryBadge>{scheme.category}</CategoryBadge>
+  <SchemeName>{scheme.name}</SchemeName>
+  <Department>{scheme.department}</Department>
+  <ShortDescription>{scheme.shortDescription}</ShortDescription>
+  <DeadlineWarning deadline={scheme.deadline} />
+  <LastVerified date={scheme.lastVerifiedAt} />
+  <ViewDetailsButton />
+</SchemeCard>
+Scheme Detail Page:
+
+Full description
+
+Objectives
+
+Eligibility (with checkmarks showing farmer's eligibility status)
+
+Financial benefits
+
+Required documents
+
+Application process (numbered steps)
+
+Official website link (opens in new tab)
+
+Contact information
+
+FAQs (accordion)
+
+Last verified date
+
+Disclaimer: "Final eligibility is determined by the official scheme authority"
+
+FEATURE 7: VEHICLE AND EQUIPMENT RENTAL MARKETPLACE
+Objective
+Create farmer-to-farmer rental marketplace for agricultural vehicles and equipment.
+
+Data Model
+rental_listings Collection:
+
+json
+{
+  "listingId": "list_abc123",
+  "ownerId": "user_uid",
+  "ownerName": "Ramesh Kumar",
+  "ownerPhone": "+91-9876543210",
+  "category": "tractor",
+  "equipmentName": "Mahindra 575 DI",
+  "brand": "Mahindra",
+  "model": "575 DI",
+  "manufacturingYear": 2020,
+  "condition": "good",
+  "fuelType": "diesel",
+  "description": "Well-maintained tractor, 45 HP...",
+  "images": [
+    "https://storage.googleapis.com/.../image1.jpg",
+    "https://storage.googleapis.com/.../image2.jpg"
+  ],
+  "location": {
+    "state": "Tamil Nadu",
+    "district": "Coimbatore",
+    "village": "Pollachi",
+    "pincode": "642001",
+    "coordinates": {"lat": 10.6549, "lon": 77.0082}
+  },
+  "pricing": {
+    "rate": 500,
+    "unit": "hour",
+    "securityDeposit": 2000,
+    "minRentalPeriod": 4,
+    "minRentalUnit": "hours",
+    "maxRentalPeriod": 30,
+    "maxRentalUnit": "days",
+    "deliveryAvailable": true,
+    "deliveryCharge": 500
+  },
+  "availability": {
+    "availableFrom": "2024-01-15",
+    "availableUntil": "2024-06-30",
+    "blockedDates": ["2024-02-01", "2024-02-02"]
+  },
+  "contactPreferences": {
+    "allowPhone": true,
+    "allowWhatsApp": true,
+    "allowInApp": true
+  },
+  "approvalStatus": "approved",
+  "createdAt": "2024-01-10T00:00:00Z",
+  "updatedAt": "2024-01-15T00:00:00Z"
+}
+rental_bookings Collection:
+
+json
+{
+  "bookingId": "book_xyz789",
+  "listingId": "list_abc123",
+  "ownerId": "user_uid_owner",
+  "renterId": "user_uid_renter",
+  "renterName": "Suresh Patel",
+  "renterPhone": "+91-9876543211",
+  "startDate": "2024-01-20",
+  "startTime": "08:00",
+  "endDate": "2024-01-22",
+  "endTime": "18:00",
+  "duration": {
+    "value": 3,
+    "unit": "days"
+  },
+  "rate": 500,
+  "rateUnit": "day",
+  "estimatedTotal": 1500,
+  "securityDeposit": 2000,
+  "specialRequirements": "Need for paddy field preparation",
+  "status": "pending",
+  "statusHistory": [
+    {"status": "pending", "timestamp": "2024-01-15T10:00:00Z"},
+    {"status": "accepted", "timestamp": "2024-01-15T12:00:00Z"}
+  ],
+  "createdAt": "2024-01-15T10:00:00Z",
+  "updatedAt": "2024-01-15T12:00:00Z"
+}
+Equipment Categories
+Configurable list (Admin can add more):
+
+json
+{
+  "categories": [
+    {"id": "tractor", "name": "Tractor", "icon": "tractor"},
+    {"id": "harvester", "name": "Harvester", "icon": "combine"},
+    {"id": "power_tiller", "name": "Power Tiller", "icon": "tiller"},
+    {"id": "rotavator", "name": "Rotavator", "icon": "rotavator"},
+    {"id": "cultivator", "name": "Cultivator", "icon": "cultivator"},
+    {"id": "seed_drill", "name": "Seed Drill", "icon": "seed"},
+    {"id": "sprayer", "name": "Sprayer", "icon": "spray"},
+    {"id": "trailer", "name": "Trailer", "icon": "truck"},
+    {"id": "water_tanker", "name": "Water Tanker", "icon": "tanker"},
+    {"id": "mini_truck", "name": "Agricultural Mini Truck", "icon": "truck"},
+    {"id": "other", "name": "Other Equipment", "icon": "tools"}
+  ]
+}
+Marketplace Landing Page (/rentals)
+Sections:
+
+Search Bar - Search by equipment name, category, location
+
+Filter Panel - Category, price range, availability, distance
+
+Featured Listings - Highlighted equipment
+
+Nearby Listings - Based on farmer location
+
+Recently Added
+
+"List Your Equipment" CTA Button
+
+Equipment Card:
+
+jsx
+<EquipmentCard>
+  <ImageCarousel images={listing.images} />
+  <CategoryBadge>{listing.category}</CategoryBadge>
+  <EquipmentName>{listing.equipmentName}</EquipmentName>
+  <OwnerInfo name={listing.ownerName} verified={false} />
+  <Location>{listing.location.village}, {listing.location.district}</Location>
+  <PriceDisplay>₹{listing.pricing.rate}/{listing.pricing.unit}</PriceDisplay>
+  <AvailabilityBadge status={getAvailabilityStatus(listing)} />
+  <ViewDetailsButton />
+</EquipmentCard>
+List Equipment Form (/rentals/list)
+Multi-step form:
+
+Step 1: Equipment Details
+
+Category (required, dropdown)
+
+Equipment Name (required, text)
+
+Brand (required, text)
+
+Model (required, text)
+
+Manufacturing Year (optional, number)
+
+Condition (required: excellent/good/fair)
+
+Fuel Type (conditional: diesel/petrol/electric/manual)
+
+Description (required, textarea, max 500 chars)
+
+Photos (required, 1-5 images, max 5MB each)
+
+Step 2: Rental Details
+
+Pricing Unit (required: hour/day/week)
+
+Rate (required, number)
+
+Security Deposit (optional, number)
+
+Minimum Rental Period (required, number + unit)
+
+Maximum Rental Period (required, number + unit)
+
+Available From (required, date)
+
+Available Until (required, date)
+
+Delivery Available (toggle)
+
+Delivery Charge (if delivery available)
+
+Step 3: Location
+
+State (required, dropdown)
+
+District (required, dependent dropdown)
+
+Village (required, text)
+
+Pincode (required, 6 digits)
+
+Pickup Location (optional, map pin or text)
+
+Step 4: Contact Preferences
+
+Allow Phone Contact (toggle)
+
+Allow WhatsApp Contact (toggle)
+
+Allow In-App Enquiry (toggle)
+
+Step 5: Review & Submit
+
+Preview all details
+
+Confirmation checkbox for terms
+
+Booking System
+Booking Request Flow:
+
+Renter clicks "Request Booking" on listing
+
+Booking form modal opens:
+
+Start Date & Time
+
+End Date & Time
+
+Special Requirements (optional)
+
+Calculated total price preview
+
+Renter submits request
+
+Booking created with status "pending"
+
+Owner receives notification
+
+Owner can: Accept / Reject / Ask for clarification
+
+If accepted, status → "accepted", dates blocked
+
+Renter confirms → status → "confirmed"
+
+After rental period → status → "completed"
+
+Price Calculation:
+
+javascript
+const calculateRentalPrice = (listing, startDate, endDate, startTime, endTime) => {
+  const pricing = listing.pricing;
+  
+  if (pricing.unit === 'hour') {
+    const hours = calculateHours(startDate, startTime, endDate, endTime);
+    const billableHours = Math.max(hours, pricing.minRentalPeriod);
+    return {
+      hours,
+      billableHours,
+      total: billableHours * pricing.rate,
+      breakdown: `${billableHours} hours × ₹${pricing.rate}/hour`
+    };
+  }
+  
+  if (pricing.unit === 'day') {
+    const days = calculateDays(startDate, endDate);
+    const billableDays = Math.max(days, pricing.minRentalPeriod);
+    return {
+      days,
+      billableDays,
+      total: billableDays * pricing.rate,
+      breakdown: `${billableDays} days × ₹${pricing.rate}/day`
+    };
+  }
+  
+  if (pricing.unit === 'week') {
+    const weeks = calculateWeeks(startDate, endDate);
+    const billableWeeks = Math.max(weeks, pricing.minRentalPeriod);
+    return {
+      weeks,
+      billableWeeks,
+      total: billableWeeks * pricing.rate,
+      breakdown: `${billableWeeks} weeks × ₹${pricing.rate}/week`
+    };
+  }
+};
+Double Booking Prevention:
+
+python
+async def check_availability(listing_id: str, start_date: date, end_date: date):
+    """Check if listing is available for the requested dates."""
+    # Use Firestore transaction to prevent race conditions
+    listing_ref = db.collection('rental_listings').document(listing_id)
+    
+    @firestore.transactional
+    def check_and_block(transaction):
+        listing = listing_ref.get(transaction=transaction)
+        data = listing.to_dict()
+        
+        # Check blocked dates
+        blocked = data.get('availability', {}).get('blockedDates', [])
+        requested_dates = get_date_range(start_date, end_date)
+        
+        for date in requested_dates:
+            if date.isoformat() in blocked:
+                raise Exception(f"Date {date} is already booked")
+        
+        # Check existing accepted/confirmed bookings
+        bookings = db.collection('rental_bookings')\
+            .where('listingId', '==', listing_id)\
+            .where('status', 'in', ['accepted', 'confirmed', 'ongoing'])\
+            .get(transaction=transaction)
+        
+        for booking in bookings:
+            b = booking.to_dict()
+            if dates_overlap(start_date, end_date, b['startDate'], b['endDate']):
+                raise Exception("Requested dates overlap with existing booking")
+        
+        # Block the dates
+        new_blocked = blocked + [d.isoformat() for d in requested_dates]
+        transaction.update(listing_ref, {
+            'availability.blockedDates': new_blocked,
+            'updatedAt': firestore.SERVER_TIMESTAMP
+        })
+    
+    transaction = db.transaction()
+    check_and_block(transaction)
+My Rentals Dashboard (/rentals/my)
+Section 1: My Listings
+
+Grid of farmer's equipment listings
+
+Each card shows:
+
+Equipment image
+
+Status (active/paused/pending_approval)
+
+Number of views
+
+Number of booking requests
+
+Actions: Edit, Pause/Resume, Delete
+
+"Add New Listing" button
+
+Section 2: My Bookings
+
+List of farmer's booking requests
+
+Filter by status
+
+Each card shows:
+
+Equipment image and name
+
+Owner name
+
+Rental dates
+
+Total price
+
+Status badge
+
+Actions: View Details, Cancel (if pending/accepted)
+
+Section 3: Booking Requests (for owners)
+
+List of incoming booking requests
+
+Each card shows:
+
+Renter name
+
+Equipment
+
+Requested dates
+
+Total price
+
+Actions: Accept, Reject, Message
+
+Admin Rental Management (/admin/rentals)
+Features:
+
+View all listings
+
+Approve/Reject new listings
+
+Remove fraudulent listings
+
+Suspend accounts
+
+View booking statistics
+
+Handle reported listings
+
+View marketplace metrics
+
+Safety Features
+Report Listing/User:
+
+"Report" button on every listing
+
+Report form with reason dropdown
+
+Reports go to admin dashboard
+
+Reported listings flagged for review
+
+Terms and Disclaimers:
+
+text
+IMPORTANT NOTICE:
+- AgriVistara does not verify equipment ownership or condition
+- Payment and equipment handover arrangements are made directly between farmers
+- AgriVistara is not responsible for disputes between farmers
+- Users are encouraged to inspect equipment before rental
+- Report suspicious listings immediately
+DATABASE STRUCTURE
+Firestore Collections
+text
+users/
+  {uid}/
+    - uid: string
+    - name: string
+    - email: string
+    - phone: string
+    - role: "farmer" | "admin"
+    - state: string
+    - district: string
+    - village: string
+    - preferredLanguage: string
+    - crops: string[]
+    - landArea: number
+    - landAreaUnit: "acres" | "hectares"
+    - profileImageUrl: string | null
+    - createdAt: timestamp
+    - updatedAt: timestamp
+
+disease_predictions/
+  {predictionId}/
+    - predictionId: string
+    - farmerId: string
+    - imageUrl: string
+    - crop: string
+    - disease: string
+    - isHealthy: boolean
+    - confidence: number
+    - topPredictions: array
+    - modelVersion: string
+    - createdAt: timestamp
+
+market_commodities/
+  {commodityId}/
+    - commodityId: string
+    - name: string
+    - category: "FRUITS" | "VEGETABLES" | "OTHER"
+    - varieties: array
+    - active: boolean
+    - createdAt: timestamp
+    - updatedAt: timestamp
+
+market_prices/
+  {priceId}/
+    - priceId: string
+    - commodityId: string
+    - varietyId: string
+    - state: string
+    - district: string
+    - market: string
+    - minPrice: number
+    - maxPrice: number
+    - modalPrice: number
+    - unit: "per_quintal" | "per_kg"
+    - currency: "INR"
+    - priceDate: date
+    - source: string
+    - sourceType: "official_api" | "manual_entry" | "demo"
+    - published: boolean
+    - createdAt: timestamp
+    - updatedAt: timestamp
+
+weather_cache/
+  {locationKey}/
+    - locationKey: string
+    - latitude: number
+    - longitude: number
+    - currentWeather: object
+    - forecast: object
+    - fetchedAt: timestamp
+
+schemes/
+  {schemeId}/
+    - schemeId: string
+    - name: string
+    - shortDescription: string
+    - category: "central" | "state"
+    - department: string
+    - states: string[]
+    - description: string
+    - objectives: string[]
+    - benefits: object
+    - eligibility: object
+    - documents: string[]
+    - applicationProcess: string[]
+    - applicationUrl: string
+    - sourceUrl: string
+    - contactInfo: object
+    - faqs: array
+    - status: "active" | "closed" | "upcoming"
+    - createdAt: timestamp
+    - publishedAt: timestamp
+    - lastVerifiedAt: timestamp
+    - nextReviewAt: timestamp
+    - sourceCheckResult: string
+    - deadline: date | null
+    - reviewIntervalDays: number
+
+scheme_update_logs/
+  {logId}/
+    - logId: string
+    - schemeId: string
+    - changedFields: string[]
+    - previousValues: object
+    - newValues: object
+    - source: string
+    - reviewedBy: string
+    - reviewedAt: timestamp
+    - createdAt: timestamp
+
+rental_listings/
+  {listingId}/
+    - (See rental_listings schema above)
+
+rental_bookings/
+  {bookingId}/
+    - (See rental_bookings schema above)
+
+chat_history/
+  {conversationId}/
+    - conversationId: string
+    - farmerId: string
+    - messages: array
+    - language: string
+    - createdAt: timestamp
+    - updatedAt: timestamp
+
+admin_logs/
+  {logId}/
+    - logId: string
+    - adminId: string
+    - action: string
+    - targetType: string
+    - targetId: string
+    - previousValue: object
+    - newValue: object
+    - timestamp: timestamp
+
+market_audit_logs/
+  {logId}/
+    - logId: string
+    - adminId: string
+    - action: string
+    - priceId: string
+    - previousValue: object
+    - newValue: object
+    - reason: string
+    - timestamp: timestamp
+Firestore Security Rules
+javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+    
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Users collection
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow create: if isAuthenticated() && isOwner(userId) 
+                    && request.resource.data.role == 'farmer';
+      allow update: if isAuthenticated() && (
+        (isOwner(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']))
+        || isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+    
+    // Disease predictions
+    match /disease_predictions/{predictionId} {
+      allow read: if isAuthenticated() && 
+                  (resource.data.farmerId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && 
+                    request.resource.data.farmerId == request.auth.uid;
+      allow delete: if isAuthenticated() && 
+                    resource.data.farmerId == request.auth.uid;
+    }
+    
+    // Market commodities - read for all, write for admin
+    match /market_commodities/{commodityId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    // Market prices - read published for all, write for admin
+    match /market_prices/{priceId} {
+      allow read: if isAuthenticated() && resource.data.published == true;
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+    
+    // Weather cache - read for all authenticated
+    match /weather_cache/{locationKey} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated(); // Backend writes via admin SDK
+    }
+    
+    // Schemes - read for all, write for admin
+    match /schemes/{schemeId} {
+      allow read: if isAuthenticated() && resource.data.status == 'active';
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+    
+    // Scheme update logs - admin only
+    match /scheme_update_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+    
+    // Rental listings
+    match /rental_listings/{listingId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && 
+                    request.resource.data.ownerId == request.auth.uid;
+      allow update: if isAuthenticated() && 
+                    (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated() && 
+                    resource.data.ownerId == request.auth.uid;
+    }
+    
+    // Rental bookings
+    match /rental_bookings/{bookingId} {
+      allow read: if isAuthenticated() && 
+                  (resource.data.ownerId == request.auth.uid || 
+                   resource.data.renterId == request.auth.uid || 
+                   isAdmin());
+      allow create: if isAuthenticated() && 
+                    request.resource.data.renterId == request.auth.uid;
+      allow update: if isAuthenticated() && 
+                    (resource.data.ownerId == request.auth.uid || 
+                     resource.data.renterId == request.auth.uid || 
+                     isAdmin());
+    }
+    
+    // Chat history
+    match /chat_history/{conversationId} {
+      allow read, write: if isAuthenticated() && 
+                         resource.data.farmerId == request.auth.uid;
+      allow create: if isAuthenticated() && 
+                    request.resource.data.farmerId == request.auth.uid;
+    }
+    
+    // Admin logs - admin only
+    match /admin_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+    
+    // Market audit logs - admin only
+    match /market_audit_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
+API ENDPOINTS SUMMARY
+Authentication
+POST /api/auth/verify - Verify Firebase token
+
+POST /api/auth/profile - Create/update profile
+
+Disease Detection
+POST /api/disease/predict - Predict disease from image
+
+GET /api/disease/history - Get prediction history
+
+GET /api/disease/classes - Get supported classes
+
+Weather
+GET /api/weather/current - Current weather
+
+GET /api/weather/forecast - Weather forecast
+
+GET /api/weather/geocode - Location search
+
+Market
+GET /api/market/prices - Get market prices (with filters)
+
+GET /api/market/commodities - Get commodities list
+
+GET /api/market/trends - Get price trends
+
+Admin Market
+POST /api/admin/market/commodity - Add commodity
+
+PUT /api/admin/market/commodity/{id} - Update commodity
+
+DELETE /api/admin/market/commodity/{id} - Delete commodity
+
+POST /api/admin/market/prices - Add price
+
+PUT /api/admin/market/prices/{id} - Update price
+
+DELETE /api/admin/market/prices/{id} - Delete price
+
+POST /api/admin/market/import - Bulk import
+
+GET /api/admin/market/export - Export data
+
+Chatbot
+POST /api/chat - Send message to Gemini
+
+GET /api/chat/history - Get conversation history
+
+DELETE /api/chat/history/{id} - Clear conversation
+
+Schemes
+GET /api/schemes - List schemes (with filters)
+
+GET /api/schemes/{id} - Get scheme details
+
+GET /api/schemes/recommended - Get recommended schemes
+
+Admin Schemes
+POST /api/admin/schemes - Add scheme
+
+PUT /api/admin/schemes/{id} - Update scheme
+
+DELETE /api/admin/schemes/{id} - Delete scheme
+
+POST /api/admin/schemes/{id}/verify - Mark as verified
+
+POST /api/admin/schemes/{id}/publish - Publish scheme
+
+GET /api/admin/schemes/pending - Get pending verifications
+
+Rentals
+GET /api/rentals - List rental listings
+
+GET /api/rentals/{id} - Get listing details
+
+POST /api/rentals - Create listing
+
+PUT /api/rentals/{id} - Update listing
+
+DELETE /api/rentals/{id} - Delete listing
+
+GET /api/rentals/my-listings - Get user's listings
+
+GET /api/rentals/my-bookings - Get user's bookings
+
+Rentals Booking
+POST /api/rentals/{id}/booking - Request booking
+
+PUT /api/rentals/bookings/{id}/status - Update booking status
+
+GET /api/rentals/bookings/{id} - Get booking details
+
+Admin Rentals
+GET /api/admin/rentals - View all listings
+
+PUT /api/admin/rentals/{id}/approve - Approve listing
+
+PUT /api/admin/rentals/{id}/reject - Reject listing
+
+GET /api/admin/rentals/reports - View reports
+
+ENVIRONMENT VARIABLES
+Create .env.example:
+
+env
+# Gemini AI
+GEMINI_API_KEY=your_gemini_api_key_here
+
+# Firebase
+FIREBASE_PROJECT_ID=your_project_id
+FIREBASE_CLIENT_EMAIL=your_service_account_email
+FIREBASE_PRIVATE_KEY="your_private_key_with_newlines"
+FIREBASE_STORAGE_BUCKET=your_project_id.appspot.com
+
+# Data.gov.in
+DATA_GOV_IN_API_KEY=your_api_key_here
+
+# Weather
+WEATHER_API_BASE_URL=https://api.open-meteo.com/v1
+
+# ML Model
+DISEASE_MODEL_PATH=models/trained_model.pth
+DISEASE_CLASS_LABELS_PATH=models/class_labels.json
+DISEASE_MODEL_METADATA_PATH=models/model_metadata.json
+
+# Application
+APP_ENV=development
+CORS_ORIGINS=http://localhost:3000,http://localhost:5173
+IMPLEMENTATION ORDER
+Follow this exact order to ensure working functionality at each phase:
+
+Phase 1: Audit and Setup
+Inspect existing codebase
+
+Document current functionality
+
+Set up development environment
+
+Create .env.example
+
+Fix any existing critical bugs
+
+Phase 2: Authentication
+Implement Google OAuth with Firebase
+
+Create profile completion flow
+
+Implement role management
+
+Set up Firestore security rules
+
+Test auth flow end-to-end
+
+Phase 3: Weather and Currency
+Integrate Open-Meteo API
+
+Implement weather caching
+
+Fix currency formatting (INR everywhere)
+
+Add weather advisory rules
+
+Test weather dashboard
+
+Phase 4: Market Intelligence
+Create admin market dashboard
+
+Implement commodity management
+
+Implement price management
+
+Add audit logging
+
+Create farmer market view
+
+Test full workflow
+
+Phase 5: Disease Detection ML
+Download and verify dataset
+
+Prepare train/val/test splits
+
+Train model
+
+Evaluate and select best model
+
+Create inference API
+
+Implement frontend
+
+Test end-to-end
+
+Phase 6: Gemini Chatbot
+Set up Gemini client
+
+Implement chat endpoint
+
+Integrate knowledge base
+
+Create chat UI
+
+Test conversation flow
+
+Phase 7: Government Schemes
+Create schemes data model
+
+Implement admin management
+
+Create farmer discovery UI
+
+Implement verification system
+
+Test recommendation logic
+
+Phase 8: Rental Marketplace
+Create listing management
+
+Implement search/filter
+
+Create booking system
+
+Implement double-booking prevention
+
+Create dashboards
+
+Test full workflow
+
+Phase 9: Polish and Testing
+Responsive design fixes
+
+Error handling improvements
+
+Loading states
+
+Empty states
+
+Full end-to-end testing
+
+TESTING CHECKLIST
+Test 1: Google Authentication
+□ Google sign-in opens OAuth popup
+□ New user redirected to profile completion
+□ Existing user redirected to dashboard
+□ Farmer role assigned automatically
+□ Admin role NOT selectable
+□ Logout clears session
+□ Session persists on refresh
+□ Unauthorized admin access blocked
+Test 2: Disease Detection
+□ Upload valid image succeeds
+□ Invalid file rejected with error
+□ Model produces real prediction (not static)
+□ Low confidence handled correctly
+□ History saved to Firestore
+□ Only owner can view own history
+Test 3: ML Training
+□ Dataset has 10,000+ unique images
+□ No duplicate images in dataset
+□ Train/val/test splits created
+□ No data leakage
+□ Training completes successfully
+□ Metrics are realistic (not 100%)
+□ Model file saved and loadable
+Test 4: Weather
+□ Current weather fetches correctly
+□ Forecast shows 7 days
+□ Location from profile used
+□ Manual location search works
+□ Cache prevents excessive API calls
+□ Attribution shown
+□ API failure shows friendly error
+Test 5: Market Intelligence
+□ Admin can add fruit
+□ Admin can add vegetable
+□ Admin can add variety
+□ Admin can add price
+□ Admin can edit price
+□ Admin can delete price
+□ Farmer sees published prices
+□ All prices in INR format
+□ Units correct and consistent
+□ Source type indicated
+Test 6: Gemini Chatbot
+□ Question sent to Gemini
+□ Response is contextual
+□ Knowledge base used
+□ Weather data incorporated
+□ Error handled gracefully
+□ API key not in frontend
+□ Rate limiting works
+Test 7: Government Schemes
+□ Admin can add scheme
+□ Admin can edit scheme
+□ Scheme publishable/unpublishable
+□ Farmer can search schemes
+□ Recommendation logic works
+□ Verification reminder works
+□ Old schemes marked appropriately
+Test 8: Rental Marketplace
+□ Farmer can list tractor
+□ Listing appears in search
+□ Another farmer can find it
+□ Contact owner works
+□ Booking request submitted
+□ Owner receives notification
+□ Owner can accept/reject
+□ Price calculated correctly
+□ Booking appears in both dashboards
+□ Double booking prevented
+□ Completed rental in history
+Test 9: Security
+□ Farmer cannot access admin routes
+□ Farmer cannot edit another's profile
+□ Farmer cannot modify market data
+□ Admin role cannot be self-assigned
+□ Firestore rules reject unauthorized
+□ API keys not exposed in network tab
+□ Private contact info hidden from anonymous

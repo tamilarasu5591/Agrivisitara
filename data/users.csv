@@ -1,0 +1,3 @@
+uid,name,email,phone,passwordHash,role,state,district,village,preferredLanguage,crops,landArea,landAreaUnit,profileImageUrl,profileComplete,createdAt,updatedAt
+usr_a23735acd700,Audit Farmer One,audit1@agri.in,9876511111,$2b$10$PCRn84E9oxU8ACGmhYhxhunBM24UFCAmsoQ2OP0HN8i04rMdsTwDy,farmer,Tamil Nadu,Coimbatore,Sulur,English,"[""Tomato"",""Rice""]",4,acres,,true,2026-12-29T12:22:25.316Z,2026-12-29T12:22:26.222Z
+usr_0dd324803516,Audit Farmer Two,audit2@agri.in,9876522222,$2b$10$nXqBNyNtyNYn/uxNrApjWO9nLgnA1sGVKdT1JBgSKOO3rYL5m7mzm,farmer,,,,English,[],0,acres,,false,2026-12-29T12:22:25.451Z,2026-12-29T12:22:25.451Z

@@ -1,0 +1,1 @@
+bookingId,listingId,equipmentName,ownerId,ownerName,renterId,renterName,renterPhone,startDate,startTime,endDate,endTime,duration,rate,rateUnit,estimatedTotal,securityDeposit,specialRequirements,status,statusHistory,createdAt,updatedAt

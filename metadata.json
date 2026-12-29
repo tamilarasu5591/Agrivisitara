@@ -1,0 +1,6 @@
+{
+  "name": "AgriVistara",
+  "description": "AI-Based Smart Crop Advisory & Market Linkage System with Excel/CSV storage, live Open-Meteo weather, INR market intelligence, plant disease detection, Gemini AI chat, government schemes, and equipment rental marketplace.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
