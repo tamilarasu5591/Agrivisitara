@@ -3,7 +3,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import * as XLSX from 'xlsx';
 
-export const DATA_DIR = path.resolve(process.cwd(), 'data');
+export const SEED_DATA_DIR = path.resolve(process.cwd(), 'data');
+export const IS_VERCEL = Boolean(process.env.VERCEL);
+export const DATA_DIR = IS_VERCEL ? path.join('/tmp', 'agrivistara_data') : SEED_DATA_DIR;
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 export const EXCEL_DB_PATH = path.join(DATA_DIR, 'agrivistara_db.xlsx');
 
@@ -109,9 +111,21 @@ const NUM_COLUMNS = new Set([
   'estimatedTotal', 'securityDeposit', 'latitude', 'longitude',
 ]);
 
+function seedWritableDataDirIfNeeded() {
+  if (!IS_VERCEL || !fs.existsSync(SEED_DATA_DIR)) return;
+  for (const entry of fs.readdirSync(SEED_DATA_DIR, { withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const dest = path.join(DATA_DIR, entry.name);
+    if (!fs.existsSync(dest)) {
+      fs.copyFileSync(path.join(SEED_DATA_DIR, entry.name), dest);
+    }
+  }
+}
+
 function ensureDirs() {
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
   if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  seedWritableDataDirIfNeeded();
 }
 
 export function getCsvPath(table: TableName): string {

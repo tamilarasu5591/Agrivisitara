@@ -2110,6 +2110,23 @@ app.use('/api', (_req, res) => {
   return res.status(404).json({ error: 'API endpoint not found.' });
 });
 
+app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) return next(err);
+  if (err instanceof multer.MulterError) {
+    const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    const msg = err.code === 'LIMIT_FILE_SIZE' ? 'Uploaded file exceeds the allowed size limit.' : err.message;
+    return res.status(status).json({ error: msg });
+  }
+  if (err?.type === 'entity.parse.failed' || (err instanceof SyntaxError && (err as any)?.status === 400)) {
+    return res.status(400).json({ error: 'Invalid JSON request body.' });
+  }
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Request payload exceeds the allowed size limit.' });
+  }
+  console.error('Server error:', err);
+  return res.status(500).json({ error: 'Internal server error.' });
+});
+
 // --- Frontend Mounting (Vite dev middleware or built dist/client) ---
 async function startServer() {
   if (!isProd) {
@@ -2143,23 +2160,6 @@ async function startServer() {
     });
   }
 
-  app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
-    if (res.headersSent) return next(err);
-    if (err instanceof multer.MulterError) {
-      const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
-      const msg = err.code === 'LIMIT_FILE_SIZE' ? 'Uploaded file exceeds the allowed size limit.' : err.message;
-      return res.status(status).json({ error: msg });
-    }
-    if (err?.type === 'entity.parse.failed' || (err instanceof SyntaxError && (err as any)?.status === 400)) {
-      return res.status(400).json({ error: 'Invalid JSON request body.' });
-    }
-    if (err?.type === 'entity.too.large') {
-      return res.status(413).json({ error: 'Request payload exceeds the allowed size limit.' });
-    }
-    console.error('Server error:', err);
-    return res.status(500).json({ error: 'Internal server error.' });
-  });
-
   const server = app.listen(PORT, HOST, () => {
     console.log(`AgriVistara running at http://${HOST}:${PORT} (Excel/CSV storage in ${DATA_DIR})`);
   });
@@ -2179,4 +2179,8 @@ async function startServer() {
   }
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;

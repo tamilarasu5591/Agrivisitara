@@ -2,7 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { GoogleGenAI } from '@google/genai';
 
-export const KNOWLEDGE_BASE_PATH = path.resolve(process.cwd(), 'data', 'knowledge_base.json');
+import { DATA_DIR, SEED_DATA_DIR } from './excelDb.ts';
+
+export const KNOWLEDGE_BASE_PATH = fs.existsSync(path.join(DATA_DIR, 'knowledge_base.json'))
+  ? path.join(DATA_DIR, 'knowledge_base.json')
+  : path.join(SEED_DATA_DIR, 'knowledge_base.json');
 
 let geminiClient: GoogleGenAI | null = null;
 let cachedApiKey = '';
